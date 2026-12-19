@@ -9,6 +9,7 @@ import {
   type BrowserHub
 } from '../browser/hub/browser-hub-loader'
 import { hasBrowserRoutePartitionMaintenance } from '../browser/routing/partitions/browser-route-partition-files'
+import { configureGlobalBrowserBookmarks } from '../browser/global-browser/global-browser-bookmarks-store'
 import type { NativeSettingsProjection } from '../core-desktop/native-settings-projection'
 import { getOrcaProfileBrowserSessionMetaFile } from '../orca-profiles/profile-storage-paths'
 import type { Store } from '../persistence/loading-store/store'
@@ -23,6 +24,8 @@ export async function startDesktopBrowserHub(options: {
   store: Store
 }): Promise<void> {
   const { orcaProfileId, profileDirectory, nativeSettings, store } = options
+  // Why: the global Browser's sidebar reads bookmarks before any page loads the hub.
+  configureGlobalBrowserBookmarks(profileDirectory)
   const routeMaintenance = hasBrowserRoutePartitionMaintenance(profileDirectory)
   configureBrowserHubStartup({
     orcaProfileId,

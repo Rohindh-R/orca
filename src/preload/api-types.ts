@@ -52,6 +52,7 @@ import type {
   NotificationsApi
 } from './api/desktop-permissions/os-permission-api'
 import type { PetApi } from './api/pets/pet-api'
+import type { GlobalBrowserBookmarksApi } from '../shared/browser/global-browser/bookmarks/global-browser-bookmarks-ipc'
 import type { AppIconApi } from './api/window-ui/app-icon-api'
 import type { BrowserPasswordsApi } from './api/browser/browser-passwords-api'
 import type { PluginsApi } from './api/plugins/plugin-host-api'
@@ -167,6 +168,8 @@ export type PreloadApi = {
   avatarGeneration: AvatarGenerationApi
   skills: SkillsApi
   pet: PetApi
+  /** Desktop only: the global Browser's Favorites and Pinned items. */
+  globalBrowserBookmarks?: GlobalBrowserBookmarksApi
   appIcon: AppIconApi
   browser: BrowserApi
   browserPasswords: BrowserPasswordsApi

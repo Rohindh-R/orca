@@ -1,5 +1,6 @@
 import type { Store } from '../../persistence/loading-store/store'
 import { registerLazyIpcHandleGroup } from '../lazy-ipc-handle-group'
+import { GLOBAL_BROWSER_BOOKMARKS_IPC_CHANNELS } from '../../../shared/browser/global-browser/bookmarks/global-browser-bookmarks-ipc'
 
 export const NOTEBOOK_IPC_CHANNELS = [
   'notebook:listPythonEnvironments',
@@ -64,5 +65,9 @@ export function registerLazyRareIpcHandlers(store: Store): void {
   registerLazyIpcHandleGroup(LINK_PREVIEW_IPC_CHANNELS, async (ipc) => {
     const { registerLinkPreviewHandlers } = await import('../link-preview')
     registerLinkPreviewHandlers(ipc)
+  })
+  registerLazyIpcHandleGroup(GLOBAL_BROWSER_BOOKMARKS_IPC_CHANNELS, async (ipc) => {
+    const { registerGlobalBrowserBookmarksHandlers } = await import('../global-browser-bookmarks')
+    registerGlobalBrowserBookmarksHandlers(ipc)
   })
 }
