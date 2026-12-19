@@ -1,5 +1,6 @@
 import { markHydratedBrowserPageHandles } from '../hosts/browser-initialization-presentation-ownership'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../../shared/workspace/identity/floating-workspace-id'
+import { GLOBAL_BROWSER_WORKTREE_ID } from '../../../../../../shared/workspace/identity/global-browser-workspace-id'
 import { folderWorkspaceKey } from '../../../../../../shared/workspace/identity/workspace-scope'
 import type { BrowserSlice, BrowserSliceGet, BrowserSliceSet } from '../browser-slice-contract'
 import { addAdditionalValidWorkspaceKeys } from '@/lib/workspace/persistence/workspace-session-hydration-keys'
@@ -28,6 +29,7 @@ export function createBrowserHydrationActions(
         Object.keys(persistedTabsByWorktree)
       )
       validWorktreeIdsForCleanup.add(FLOATING_TERMINAL_WORKTREE_ID)
+      validWorktreeIdsForCleanup.add(GLOBAL_BROWSER_WORKTREE_ID)
       for (const workspace of selectFolderWorkspaces(currentState)) {
         validWorktreeIdsForCleanup.add(folderWorkspaceKey(workspace.id))
       }
@@ -63,6 +65,7 @@ export function createBrowserHydrationActions(
           Object.keys(persistedTabsByWorktree)
         )
         validWorktreeIds.add(FLOATING_TERMINAL_WORKTREE_ID)
+        validWorktreeIds.add(GLOBAL_BROWSER_WORKTREE_ID)
         for (const workspace of selectFolderWorkspaces(s)) {
           validWorktreeIds.add(folderWorkspaceKey(workspace.id))
         }

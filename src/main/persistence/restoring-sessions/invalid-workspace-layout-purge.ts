@@ -1,6 +1,7 @@
 // Main and renderer must share workspace validity or load will resurrect layouts one side discarded.
 
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../shared/workspace/identity/floating-workspace-id'
+import { GLOBAL_BROWSER_WORKTREE_ID } from '../../../shared/workspace/identity/global-browser-workspace-id'
 import { parseExecutionHostId } from '../../../shared/execution-host/execution-host'
 import type { PersistedState } from '../../../shared/orca-profiles/persisted-state-types'
 import type { WorkspaceSessionState } from '../../../shared/workspace-session/workspace-session-state-types'
@@ -49,7 +50,11 @@ function persistedKeysByRepoId(session: WorkspaceSessionState): Map<string, stri
   }
   byRepo = new Map()
   for (const key of collectPersistedWorktreeIdsForSessionHydration(session)) {
-    if (key === FLOATING_TERMINAL_WORKTREE_ID || parseWorkspaceKey(key)?.type === 'folder') {
+    if (
+      key === FLOATING_TERMINAL_WORKTREE_ID ||
+      key === GLOBAL_BROWSER_WORKTREE_ID ||
+      parseWorkspaceKey(key)?.type === 'folder'
+    ) {
       continue
     }
     const repoId = getRepoIdFromWorktreeId(normalizeWorkspaceSessionKeyToWorkspaceId(key))
@@ -64,7 +69,7 @@ function persistedKeysByRepoId(session: WorkspaceSessionState): Map<string, stri
   return byRepo
 }
 
-/** Match hydration: floating and folder workspaces always survive, and teammates' own by its rule. */
+/** Match hydration: floating, global browser and folder workspaces always survive, and teammates' own by its rule. */
 function invalidWorkspaceKeys(
   session: WorkspaceSessionState,
   catalog: WorkspaceValidityCatalog,
@@ -74,6 +79,7 @@ function invalidWorkspaceKeys(
     (key) =>
       inScope(key) &&
       key !== FLOATING_TERMINAL_WORKTREE_ID &&
+      key !== GLOBAL_BROWSER_WORKTREE_ID &&
       parseWorkspaceKey(key)?.type !== 'folder'
   )
   const valid = buildValidWorktreeIdsForSessionHydration(

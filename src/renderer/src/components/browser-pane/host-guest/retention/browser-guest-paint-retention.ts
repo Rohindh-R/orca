@@ -2,6 +2,7 @@ import { subscribeAppStoreKeys } from '@/store/use-app-store-keys'
 import { useCallback, useSyncExternalStore } from 'react'
 import { useShallow } from '@/store/shallow'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../../shared/workspace/identity/floating-workspace-id'
+import { GLOBAL_BROWSER_WORKTREE_ID } from '../../../../../../shared/workspace/identity/global-browser-workspace-id'
 import { useAppStore } from '../../../../store/index'
 import type { AppState } from '../../../../store/types'
 import { useBrowserMobileDriverForAny } from '../../../../runtime/browser/ownership/browser-mobile-driver-state'
@@ -64,7 +65,8 @@ function collectNonFloatingBrowserPageIds(
   }
   const ids: string[] = []
   for (const [worktreeId, tabs] of Object.entries(browserTabsByWorktree)) {
-    if (worktreeId === FLOATING_TERMINAL_WORKTREE_ID) {
+    // Why: the floating panel and the global Browser page retain their own guests' paint.
+    if (worktreeId === FLOATING_TERMINAL_WORKTREE_ID || worktreeId === GLOBAL_BROWSER_WORKTREE_ID) {
       continue
     }
     ids.push(...collectBrowserPageIds(tabs))

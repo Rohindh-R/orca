@@ -4,6 +4,7 @@ import type {
   BrowserWorkspace
 } from '../../../../../../shared/browser/workspaces/browser-workspace-types'
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../../../../../shared/workspace/identity/floating-workspace-id'
+import { GLOBAL_BROWSER_WORKTREE_ID } from '../../../../../../shared/workspace/identity/global-browser-workspace-id'
 import { ORCA_BROWSER_BLANK_URL } from '../../../../../../shared/browser/browser-blank-page'
 import type { AppState } from '../../../types'
 import { ownsGlobalSelection } from '../../../workspaces/selection/global-selection-owner'
@@ -38,7 +39,9 @@ export function browserTabOpenView(
 
   const shouldActivate = options?.activate ?? true
   const shouldUpdateGlobalActiveSurface = shouldActivate && ownsGlobalSelection(s, worktreeId)
-  const shouldFocusFloatingTab = shouldActivate && worktreeId === FLOATING_TERMINAL_WORKTREE_ID
+  const shouldFocusFloatingTab =
+    shouldActivate &&
+    (worktreeId === FLOATING_TERMINAL_WORKTREE_ID || worktreeId === GLOBAL_BROWSER_WORKTREE_ID)
   const shouldFocusAddressBar =
     (shouldUpdateGlobalActiveSurface || shouldFocusFloatingTab) &&
     // Why the doc check and not just the url: a document page is blank by construction, and

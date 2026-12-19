@@ -1,4 +1,5 @@
 import { FLOATING_TERMINAL_WORKTREE_ID } from '../../workspace/identity/floating-workspace-id'
+import { GLOBAL_BROWSER_WORKTREE_ID } from '../../workspace/identity/global-browser-workspace-id'
 import { getRepoIdFromWorktreeId } from '../../worktree/id'
 import { parseWorkspaceKey } from '../../workspace/identity/workspace-scope'
 
@@ -11,7 +12,11 @@ export function getManagedBrowserProfileOwner(
   scope: BrowserProfileScope | undefined,
   worktreeId: string
 ): ManagedBrowserProfileOwner | null {
-  if ((scope !== 'repo' && scope !== 'worktree') || worktreeId === FLOATING_TERMINAL_WORKTREE_ID) {
+  if (
+    (scope !== 'repo' && scope !== 'worktree') ||
+    worktreeId === FLOATING_TERMINAL_WORKTREE_ID ||
+    worktreeId === GLOBAL_BROWSER_WORKTREE_ID
+  ) {
     return null
   }
   // Why: a standalone folder workspace belongs to no repo, so it owns its profile under either scope.
