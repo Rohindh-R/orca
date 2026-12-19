@@ -4,7 +4,6 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { appStoreActions } from '@/store/actions'
 import { useAppStore } from '@/store/index'
 import { useAppStoreEntry } from '@/store/use-app-store-keys'
 import { translateBrowserSessionProfileLabel } from '@/lib/browser/profiles/browser-session-profile-label'
@@ -24,9 +23,6 @@ function initialOf(label: string): string {
 function useSpaceProfiles(): readonly BrowserSessionProfile[] {
   const listed = useAppStoreEntry('browserSessionProfilesByHostId', LOCAL_EXECUTION_HOST_ID)
   const profiles = listed ?? NO_PROFILES
-  useEffect(() => {
-    void appStoreActions.fetchBrowserSessionProfiles(LOCAL_EXECUTION_HOST_ID)
-  }, [])
   return useMemo(() => profiles.filter((profile) => !profile.owner), [profiles])
 }
 
@@ -39,7 +35,9 @@ function openProfileSettings(): void {
 /** Switches spaces: each space has its own pinned sites, tabs, and cookies (its browser profile). */
 export function SpacesSection({ model }: BrowserSidebarSectionProps): React.JSX.Element | null {
   const t = useTranslate()
-  const ready = useGlobalBrowserBookmarks((state) => state.status === 'ready')
+  const ready = useGlobalBrowserBookmarks(
+    (state) => state.status === 'ready' || state.status === 'read-only'
+  )
   const profiles = useSpaceProfiles()
   const { spaceProfileId, setSpace } = model
   const spaceExists =

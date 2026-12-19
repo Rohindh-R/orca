@@ -1,13 +1,17 @@
-import { useMemo } from 'react'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { useEffect, useMemo } from 'react'
+import { useAppStoreEntry, useAppStoreKey } from '@/store/use-app-store-keys'
 import { appStoreActions } from '@/store/actions'
 import { useAppStore } from '@/store/index'
 import { GLOBAL_BROWSER_WORKTREE_ID } from '../../../../../shared/workspace/identity/global-browser-workspace-id'
 import { ORCA_BROWSER_BLANK_URL } from '../../../../../shared/browser/browser-blank-page'
-import type { BrowserWorkspace } from '../../../../../shared/browser/workspaces/browser-workspace-types'
+import type {
+  BrowserSessionProfile,
+  BrowserWorkspace
+} from '../../../../../shared/browser/workspaces/browser-workspace-types'
+import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
 import type { BrowserSidebarModel, BrowserSidebarTab } from './browser-sidebar-model'
 import {
-  updateGlobalBrowserBookmarks,
+  setGlobalBrowserActiveSpace,
   useGlobalBrowserBookmarks
 } from '../bookmarks/global-browser-bookmarks-store'
 
@@ -73,9 +77,7 @@ function setGlobalBrowserSpace(
   profileId: string | null,
   spaceTabs: (profileId: string | null) => readonly BrowserSidebarTab[]
 ): void {
-  updateGlobalBrowserBookmarks((doc) =>
-    doc.activeSpaceProfileId === profileId ? doc : { ...doc, activeSpaceProfileId: profileId }
-  )
+  setGlobalBrowserActiveSpace(profileId)
   // Arc-style: entering a space shows its most recent tab.
   const last = spaceTabs(profileId).at(-1)
   if (last) {
@@ -83,14 +85,58 @@ function setGlobalBrowserSpace(
   }
 }
 
+/** Shows the neighbour in the same space before closing the active tab, so focus never leaves it. */
+function closeGlobalBrowserTab(
+  tabId: string,
+  spaceTabs: readonly BrowserSidebarTab[],
+  activeTabId: string | null
+): void {
+  if (tabId === activeTabId) {
+    const index = spaceTabs.findIndex((tab) => tab.id === tabId)
+    const next = spaceTabs[index + 1] ?? spaceTabs[index - 1]
+    if (next) {
+      activateGlobalBrowserTab(next.id)
+    }
+  }
+  appStoreActions.closeBrowserTab(tabId)
+}
+
+const NO_PROFILES: readonly BrowserSessionProfile[] = []
+
+/** Space ids this desktop's profiles offer; null until the list has loaded. */
+function useKnownSpaceIds(): ReadonlySet<string | null> | null {
+  const listed = useAppStoreEntry('browserSessionProfilesByHostId', LOCAL_EXECUTION_HOST_ID)
+  const profiles = listed ?? NO_PROFILES
+  useEffect(() => {
+    void appStoreActions.fetchBrowserSessionProfiles(LOCAL_EXECUTION_HOST_ID)
+  }, [])
+  return useMemo(
+    () =>
+      profiles.length === 0
+        ? null
+        : new Set(
+            profiles
+              .filter((profile) => !profile.owner)
+              .map((profile) => normalizeSpaceProfileId(profile.id))
+          ),
+    [profiles]
+  )
+}
+
+/** A tab whose profile was deleted shows in the Default space instead of in no space at all. */
+function spaceOf(tab: BrowserSidebarTab, known: ReadonlySet<string | null> | null): string | null {
+  return known === null || known.has(tab.profileId) ? tab.profileId : null
+}
+
 /** The global Browser page's adapter between Orca's browser store and the sidebar sections. */
 export function useGlobalBrowserModel(): BrowserSidebarModel {
   const browserTabs = useGlobalBrowserTabs()
+  const known = useKnownSpaceIds()
   const allTabs = useMemo(() => browserTabs.map(toSidebarTab), [browserTabs])
   const spaceProfileId = useGlobalBrowserBookmarks((state) => state.bookmarks.activeSpaceProfileId)
   const tabs = useMemo(
-    () => allTabs.filter((tab) => tab.profileId === spaceProfileId),
-    [allTabs, spaceProfileId]
+    () => allTabs.filter((tab) => spaceOf(tab, known) === spaceProfileId),
+    [allTabs, known, spaceProfileId]
   )
   const storeActiveTabId = useGlobalBrowserActiveTabId()
   const activeTabId = tabs.some((tab) => tab.id === storeActiveTabId) ? storeActiveTabId : null
@@ -109,10 +155,12 @@ export function useGlobalBrowserModel(): BrowserSidebarModel {
         return openGlobalBrowserTab(url, spaceProfileId)
       },
       activateTab: activateGlobalBrowserTab,
-      closeTab: (tabId) => appStoreActions.closeBrowserTab(tabId),
+      closeTab: (tabId) => closeGlobalBrowserTab(tabId, tabs, activeTabId),
       setSpace: (profileId) =>
-        setGlobalBrowserSpace(profileId, (id) => allTabs.filter((tab) => tab.profileId === id))
+        setGlobalBrowserSpace(profileId, (id) =>
+          allTabs.filter((tab) => spaceOf(tab, known) === id)
+        )
     }),
-    [allTabs, tabs, activeTabId, spaceProfileId]
+    [allTabs, known, tabs, activeTabId, spaceProfileId]
   )
 }

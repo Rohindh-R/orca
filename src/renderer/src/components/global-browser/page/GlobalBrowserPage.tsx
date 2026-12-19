@@ -3,8 +3,13 @@ import { Globe } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { BrowserSidebar } from '../sidebar/BrowserSidebar'
-import { useGlobalBrowserModel, useGlobalBrowserTabs } from '../model/use-global-browser-model'
+import {
+  useGlobalBrowserActiveTabId,
+  useGlobalBrowserModel,
+  useGlobalBrowserTabs
+} from '../model/use-global-browser-model'
 import { GlobalBrowserSlot } from './GlobalBrowserSlot'
+import { useGlobalBrowserShortcuts } from './use-global-browser-shortcuts'
 import { loadGlobalBrowserBookmarks } from '../bookmarks/global-browser-bookmarks-store'
 
 function EmptyState({ onOpen }: { onOpen: () => void }): React.JSX.Element {
@@ -27,10 +32,24 @@ export default function GlobalBrowserPage({
   isVisible: boolean
 }): React.JSX.Element {
   const model = useGlobalBrowserModel()
+  const browserTabs = useGlobalBrowserTabs()
+  useGlobalBrowserShortcuts(model, isVisible)
+  const storeActiveTabId = useGlobalBrowserActiveTabId()
+  // A tab that is still being created (reopen, restore) is not listed yet; wait for it.
+  const activeTabPending =
+    storeActiveTabId !== null && !browserTabs.some((tab) => tab.id === storeActiveTabId)
+  const fallbackTabId =
+    model.activeTabId === null && !activeTabPending ? (model.tabs.at(-1)?.id ?? null) : null
+  useEffect(() => {
+    // Why: closing by shortcut or moving a tab to another profile can leave the store's active
+    // tab in another space; the space still has tabs, so show its newest one.
+    if (isVisible && fallbackTabId) {
+      model.activateTab(fallbackTabId)
+    }
+  }, [isVisible, fallbackTabId, model])
   useEffect(() => {
     void loadGlobalBrowserBookmarks()
   }, [])
-  const browserTabs = useGlobalBrowserTabs()
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-row" data-global-browser-page="">
       <BrowserSidebar model={model} />

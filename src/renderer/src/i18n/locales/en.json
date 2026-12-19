@@ -442,7 +442,8 @@
       "newFolder": "New Folder",
       "newFolderName": "New Folder",
       "deleteFolder": "Delete Folder",
-      "empty": "Drag tabs here to pin them"
+      "empty": "Drag tabs here to pin them",
+      "readOnly": "Saved favorites and pinned sites could not be read, so they are hidden and left unchanged."
     },
     "spaces": {
       "label": "Spaces",

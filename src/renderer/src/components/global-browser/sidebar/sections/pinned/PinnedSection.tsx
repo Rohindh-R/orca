@@ -26,6 +26,19 @@ export function PinnedSection({ model }: BrowserSidebarSectionProps): React.JSX.
     () => ({ model, bookmarks, space, tabIdByBookmarkId, renamingId, setRenamingId }),
     [model, bookmarks, space, tabIdByBookmarkId, renamingId]
   )
+  if (status === 'read-only') {
+    return (
+      <p
+        className="rounded-md border border-dashed border-border px-2 py-2 text-xs text-muted-foreground"
+        data-browser-sidebar-section="pinned-read-only"
+      >
+        {t(
+          'globalBrowser.pinned.readOnly',
+          'Saved favorites and pinned sites could not be read, so they are hidden and left unchanged.'
+        )}
+      </p>
+    )
+  }
   if (status !== 'ready') {
     return null
   }

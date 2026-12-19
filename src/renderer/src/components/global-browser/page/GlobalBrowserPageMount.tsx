@@ -1,4 +1,7 @@
-import { Suspense, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
+import { useAppStore } from '@/store/index'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { shouldShowBrowserRailPage } from '@/components/app-rail/browser-rail-page-visibility'
 import { lazyWithRetry as lazy } from '@/app-shell/startup/lazy-with-retry'
 import {
   useBrowserGuestPaintRetention,
@@ -18,6 +21,15 @@ export function GlobalBrowserPageMount({
   isVisible: boolean
 }): React.JSX.Element | null {
   const [hasOpened, setHasOpened] = useState(isVisible)
+  const settingsLoaded = useAppStoreKey('settings', (settings) => settings !== null)
+  const enabled = useAppStoreKey('settings', (settings) => shouldShowBrowserRailPage(settings))
+  useEffect(() => {
+    // Why: a session saved on the Browser page can restore after the button was turned off, which
+    // would leave a page the rail offers no way back from.
+    if (isVisible && settingsLoaded && !enabled) {
+      useAppStore.getState().closeGlobalBrowser()
+    }
+  }, [isVisible, settingsLoaded, enabled])
   if (isVisible && !hasOpened) {
     setHasOpened(true)
   }
