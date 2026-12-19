@@ -6,6 +6,10 @@ import { GLOBAL_BROWSER_WORKTREE_ID } from '../../../../../shared/workspace/iden
 import { ORCA_BROWSER_BLANK_URL } from '../../../../../shared/browser/browser-blank-page'
 import type { BrowserWorkspace } from '../../../../../shared/browser/workspaces/browser-workspace-types'
 import type { BrowserSidebarModel, BrowserSidebarTab } from './browser-sidebar-model'
+import {
+  updateGlobalBrowserBookmarks,
+  useGlobalBrowserBookmarks
+} from '../bookmarks/global-browser-bookmarks-store'
 
 const EMPTY_TABS: readonly BrowserWorkspace[] = []
 
@@ -23,13 +27,22 @@ export function useGlobalBrowserActiveTabId(): string | null {
   )
 }
 
-export function openGlobalBrowserTab(url: string = ORCA_BROWSER_BLANK_URL): void {
-  appStoreActions.createBrowserTab(GLOBAL_BROWSER_WORKTREE_ID, url, {
+/** The toolbar and Settings name the Default profile 'default'; spaces store it as null. */
+export function normalizeSpaceProfileId(profileId: string | null | undefined): string | null {
+  return profileId && profileId !== 'default' ? profileId : null
+}
+
+export function openGlobalBrowserTab(
+  url: string = ORCA_BROWSER_BLANK_URL,
+  spaceProfileId: string | null = null
+): string {
+  return appStoreActions.createBrowserTab(GLOBAL_BROWSER_WORKTREE_ID, url, {
     activate: true,
     // Why: the global Browser is always this desktop's own; never infer a runtime from the owner id.
     browserRuntimeEnvironmentId: null,
+    sessionProfileId: spaceProfileId,
     focusAddressBar: url === ORCA_BROWSER_BLANK_URL
-  })
+  }).id
 }
 
 /** Mirrors the tab strip's activation (group focus, unified tab, browser selection) for the global owner. */
@@ -52,23 +65,54 @@ function toSidebarTab(tab: BrowserWorkspace): BrowserSidebarTab {
     url: tab.url,
     faviconUrl: tab.faviconUrl,
     loading: tab.loading,
-    profileId: tab.sessionProfileId ?? null
+    profileId: normalizeSpaceProfileId(tab.sessionProfileId)
+  }
+}
+
+function setGlobalBrowserSpace(
+  profileId: string | null,
+  spaceTabs: (profileId: string | null) => readonly BrowserSidebarTab[]
+): void {
+  updateGlobalBrowserBookmarks((doc) =>
+    doc.activeSpaceProfileId === profileId ? doc : { ...doc, activeSpaceProfileId: profileId }
+  )
+  // Arc-style: entering a space shows its most recent tab.
+  const last = spaceTabs(profileId).at(-1)
+  if (last) {
+    activateGlobalBrowserTab(last.id)
   }
 }
 
 /** The global Browser page's adapter between Orca's browser store and the sidebar sections. */
 export function useGlobalBrowserModel(): BrowserSidebarModel {
   const browserTabs = useGlobalBrowserTabs()
-  const tabs = useMemo(() => browserTabs.map(toSidebarTab), [browserTabs])
-  const activeTabId = useGlobalBrowserActiveTabId()
+  const allTabs = useMemo(() => browserTabs.map(toSidebarTab), [browserTabs])
+  const spaceProfileId = useGlobalBrowserBookmarks((state) => state.bookmarks.activeSpaceProfileId)
+  const tabs = useMemo(
+    () => allTabs.filter((tab) => tab.profileId === spaceProfileId),
+    [allTabs, spaceProfileId]
+  )
+  const storeActiveTabId = useGlobalBrowserActiveTabId()
+  const activeTabId = tabs.some((tab) => tab.id === storeActiveTabId) ? storeActiveTabId : null
   return useMemo(
     () => ({
+      spaceProfileId,
       tabs,
       activeTabId,
-      openTab: openGlobalBrowserTab,
+      openTab: (url) => openGlobalBrowserTab(url, spaceProfileId),
+      openUrl: (url) => {
+        const open = tabs.find((tab) => tab.url === url)
+        if (open) {
+          activateGlobalBrowserTab(open.id)
+          return open.id
+        }
+        return openGlobalBrowserTab(url, spaceProfileId)
+      },
       activateTab: activateGlobalBrowserTab,
-      closeTab: (tabId) => appStoreActions.closeBrowserTab(tabId)
+      closeTab: (tabId) => appStoreActions.closeBrowserTab(tabId),
+      setSpace: (profileId) =>
+        setGlobalBrowserSpace(profileId, (id) => allTabs.filter((tab) => tab.profileId === id))
     }),
-    [tabs, activeTabId]
+    [allTabs, tabs, activeTabId, spaceProfileId]
   )
 }

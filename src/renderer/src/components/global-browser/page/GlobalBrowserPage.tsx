@@ -1,9 +1,11 @@
+import { useEffect } from 'react'
 import { Globe } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
 import { BrowserSidebar } from '../sidebar/BrowserSidebar'
 import { useGlobalBrowserModel, useGlobalBrowserTabs } from '../model/use-global-browser-model'
 import { GlobalBrowserSlot } from './GlobalBrowserSlot'
+import { loadGlobalBrowserBookmarks } from '../bookmarks/global-browser-bookmarks-store'
 
 function EmptyState({ onOpen }: { onOpen: () => void }): React.JSX.Element {
   const t = useTranslate()
@@ -25,6 +27,9 @@ export default function GlobalBrowserPage({
   isVisible: boolean
 }): React.JSX.Element {
   const model = useGlobalBrowserModel()
+  useEffect(() => {
+    void loadGlobalBrowserBookmarks()
+  }, [])
   const browserTabs = useGlobalBrowserTabs()
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-row" data-global-browser-page="">
@@ -38,7 +43,7 @@ export default function GlobalBrowserPage({
             isPageVisible={isVisible}
           />
         ))}
-        {browserTabs.length === 0 ? <EmptyState onOpen={() => model.openTab()} /> : null}
+        {model.activeTabId === null ? <EmptyState onOpen={() => model.openTab()} /> : null}
       </div>
     </div>
   )

@@ -13,9 +13,16 @@ export type BrowserSidebarTab = {
  * same sections can serve any browser surface that supplies this model.
  */
 export type BrowserSidebarModel = {
+  /** The active space's browser profile; null is the Default profile. */
+  spaceProfileId: string | null
+  /** Open tabs in the active space only. */
   tabs: readonly BrowserSidebarTab[]
   activeTabId: string | null
-  openTab: (url?: string) => void
+  /** Opens a tab in the active space and returns its id. */
+  openTab: (url?: string) => string
+  /** Shows an open tab already on this URL in the space, else opens one; returns the tab's id. */
+  openUrl: (url: string) => string
   activateTab: (tabId: string) => void
   closeTab: (tabId: string) => void
+  setSpace: (profileId: string | null) => void
 }

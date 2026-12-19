@@ -422,10 +422,31 @@
       "new": "New Tab",
       "untitled": "New Tab",
       "close": "Close tab",
-      "label": "Tabs"
+      "label": "Tabs",
+      "pin": "Pin Tab",
+      "addFavorite": "Add to Favorites"
     },
     "sidebar": {
       "label": "Browser sidebar"
+    },
+    "favorites": {
+      "label": "Favorites",
+      "remove": "Remove from Favorites",
+      "empty": "Drag a tab here to add a favorite"
+    },
+    "pinned": {
+      "label": "Pinned",
+      "rename": "Rename",
+      "unpin": "Unpin",
+      "closeTab": "Close tab, keep pinned",
+      "newFolder": "New Folder",
+      "newFolderName": "New Folder",
+      "deleteFolder": "Delete Folder",
+      "empty": "Drag tabs here to pin them"
+    },
+    "spaces": {
+      "label": "Spaces",
+      "manage": "Manage profiles"
     }
   },
   "browser": {
