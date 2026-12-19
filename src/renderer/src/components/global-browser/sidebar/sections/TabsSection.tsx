@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { openKeyboardContextMenu } from '@/components/right-sidebar/activity-bar/activity-bar-buttons'
 import { Pin, Plus, Star, X } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -89,10 +90,13 @@ function TabRow({
             current && 'bg-accent'
           )}
           data-current={current ? 'true' : undefined}
+          data-tab-id={tab.id}
         >
           <button
             type="button"
             draggable
+            onKeyDown={openKeyboardContextMenu}
+            aria-keyshortcuts="Shift+F10"
             onDragStart={(event) => startSidebarDrag(event, { kind: 'tab', tabId: tab.id })}
             className="flex min-w-0 flex-1 items-center gap-2 text-left outline-none"
             aria-current={current ? 'page' : undefined}

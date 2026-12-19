@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { openKeyboardContextMenu } from '@/components/right-sidebar/activity-bar/activity-bar-buttons'
 import { Trash2 } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -25,10 +26,12 @@ import { siteForDragItem } from '../drag/sidebar-drag-site'
 
 function FavoriteTile({
   favorite,
+  shownTabId,
   current,
   onOpen
 }: {
   favorite: BrowserBookmarkLink
+  shownTabId: string | undefined
   current: boolean
   onOpen: () => void
 }): React.JSX.Element {
@@ -44,8 +47,11 @@ function FavoriteTile({
               onDragStart={(event) =>
                 startSidebarDrag(event, { kind: 'favorite', id: favorite.id })
               }
+              onKeyDown={openKeyboardContextMenu}
+              aria-keyshortcuts="Shift+F10"
               aria-label={favorite.title}
               aria-current={current ? 'page' : undefined}
+              data-shown-tab-id={shownTabId}
               className={cn(
                 'flex h-10 items-center justify-center rounded-lg bg-muted/60 hover:bg-accent',
                 current && 'bg-accent ring-1 ring-border'
@@ -113,6 +119,7 @@ export function FavoritesSection({ model }: BrowserSidebarSectionProps): React.J
             <FavoriteTile
               key={favorite.id}
               favorite={favorite}
+              shownTabId={tabIdByBookmarkId[favorite.id]}
               current={
                 tabIdByBookmarkId[favorite.id] !== undefined &&
                 tabIdByBookmarkId[favorite.id] === model.activeTabId

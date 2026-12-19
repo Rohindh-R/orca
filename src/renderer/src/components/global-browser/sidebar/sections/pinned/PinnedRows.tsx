@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { openKeyboardContextMenu } from '@/components/right-sidebar/activity-bar/activity-bar-buttons'
 import { ChevronRight, Folder, FolderPlus, Pencil, Star, Trash2, X } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
@@ -71,6 +72,7 @@ function PinnedLinkRow({
           className={cn(ROW, current && 'bg-accent', over && 'shadow-[inset_0_2px_0_var(--ring)]')}
           style={indent(depth)}
           data-pinned-id={link.id}
+          data-shown-tab-id={openTab?.id}
           {...dropProps}
         >
           {renamingId === link.id ? (
@@ -82,6 +84,8 @@ function PinnedLinkRow({
             <button
               type="button"
               draggable
+              onKeyDown={openKeyboardContextMenu}
+              aria-keyshortcuts="Shift+F10"
               onDragStart={(event) => startSidebarDrag(event, { kind: 'pinned', id: link.id })}
               className="flex min-w-0 flex-1 items-center gap-2 text-left outline-none"
               aria-current={current ? 'page' : undefined}
@@ -173,6 +177,8 @@ function PinnedFolderRow({
               <button
                 type="button"
                 draggable
+                onKeyDown={openKeyboardContextMenu}
+                aria-keyshortcuts="Shift+F10"
                 onDragStart={(event) => startSidebarDrag(event, { kind: 'pinned', id: folder.id })}
                 className="flex min-w-0 flex-1 items-center gap-1.5 text-left outline-none"
                 aria-expanded={!folder.collapsed}
@@ -217,8 +223,49 @@ function PinnedFolderRow({
           </ContextMenuItem>
         </ContextMenuContent>
       </ContextMenu>
-      {folder.collapsed ? null : <PinnedNodes nodes={folder.children} depth={depth + 1} />}
+      {folder.collapsed ? (
+        <OpenLinksInCollapsedFolder folder={folder} depth={depth + 1} />
+      ) : (
+        <PinnedNodes nodes={folder.children} depth={depth + 1} />
+      )}
     </li>
+  )
+}
+
+function collectOpenLinks(
+  nodes: readonly BrowserBookmarkNode[],
+  tabIdByBookmarkId: Record<string, string>,
+  into: BrowserBookmarkLink[]
+): BrowserBookmarkLink[] {
+  for (const node of nodes) {
+    if (node.kind === 'folder') {
+      collectOpenLinks(node.children, tabIdByBookmarkId, into)
+    } else if (tabIdByBookmarkId[node.id]) {
+      into.push(node)
+    }
+  }
+  return into
+}
+
+/** Arc-style: a collapsed folder still shows its sites that have an open tab, so no tab is hidden. */
+function OpenLinksInCollapsedFolder({
+  folder,
+  depth
+}: {
+  folder: BrowserBookmarkFolder
+  depth: number
+}): React.JSX.Element | null {
+  const { tabIdByBookmarkId } = usePinnedTree()
+  const open = collectOpenLinks(folder.children, tabIdByBookmarkId, [])
+  if (open.length === 0) {
+    return null
+  }
+  return (
+    <ul className="flex flex-col gap-0.5">
+      {open.map((link) => (
+        <PinnedLinkRow key={link.id} link={link} depth={depth} />
+      ))}
+    </ul>
   )
 }
 
