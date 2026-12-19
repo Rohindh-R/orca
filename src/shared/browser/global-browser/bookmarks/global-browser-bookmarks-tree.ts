@@ -21,7 +21,9 @@ export function makeBookmarkLink(
   if (!isSavableBookmarkUrl(url)) {
     return null
   }
-  return { kind: 'link', id, title: clampTitle(title) || url, url, faviconUrl }
+  // An icon too large to save (a long data: URL) is dropped rather than refusing the bookmark.
+  const icon = faviconUrl && faviconUrl.length <= BOOKMARK_LIMITS.url ? faviconUrl : null
+  return { kind: 'link', id, title: clampTitle(title) || url, url, faviconUrl: icon }
 }
 
 export function makeBookmarkFolder(id: string, title: string): BrowserBookmarkFolder {
@@ -237,9 +239,7 @@ export function movePinnedNode(
   if (!node || parentId === id) {
     return doc
   }
-  if (parentId !== null && node.kind === 'folder' && findBookmarkNode(node.children, parentId)) {
-    return doc
-  }
+  // A folder's own descendants leave with it, so a move into one finds no parent and is refused.
   const without = mapTree(nodes, (candidate) => (candidate.id === id ? null : candidate))
   const parent = parentId === null ? null : findBookmarkNode(without, parentId)
   if (parentId !== null && parent?.kind !== 'folder') {

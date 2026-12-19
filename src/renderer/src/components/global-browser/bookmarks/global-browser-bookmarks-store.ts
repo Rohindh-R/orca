@@ -1,17 +1,19 @@
 /**
  * The global Browser's Favorites and Pinned items. Main owns the file; this keeps the working copy,
- * applies pure edits from shared/…/global-browser-bookmarks-tree, and saves after a short pause.
+ * applies pure edits from shared/…/global-browser-bookmarks-tree, and saves each change in order.
  *
  * Why a standalone store, not AppState: only the global Browser page reads it, so keeping it out
  * of the root store avoids widening every slice contract for one page.
  */
 import { create } from 'zustand'
 import { createNonSecureContextUuid } from '../../../../../shared/identifiers/non-secure-context-uuid'
+import { parseGlobalBrowserBookmarks } from '../../../../../shared/browser/global-browser/bookmarks/global-browser-bookmarks-schema'
 import {
   emptyGlobalBrowserBookmarks,
   type GlobalBrowserBookmarks
 } from '../../../../../shared/browser/global-browser/bookmarks/global-browser-bookmarks-types'
 
+/** read-only: the saved file is damaged or from a newer Orca; it is shown as empty and never written. */
 export type BookmarksStatus = 'loading' | 'ready' | 'read-only' | 'unavailable'
 
 type BookmarksState = {
@@ -19,7 +21,6 @@ type BookmarksState = {
   bookmarks: GlobalBrowserBookmarks
 }
 
-const SAVE_DELAY_MS = 300
 const LOAD_RETRY_MS = 1000
 const LOAD_ATTEMPTS = 10
 
@@ -29,20 +30,19 @@ export const useGlobalBrowserBookmarks = create<BookmarksState>(() => ({
 }))
 
 let loadStarted = false
-let saveTimer: ReturnType<typeof setTimeout> | null = null
+// Why: each change is written as soon as it is made, so a quit right after an edit keeps it;
+// chaining keeps the file in edit order.
+let saving: Promise<void> = Promise.resolve()
 
-async function save(): Promise<void> {
-  saveTimer = null
+async function save(bookmarks: GlobalBrowserBookmarks): Promise<void> {
   const api = window.api.globalBrowserBookmarks
   if (!api) {
     return
   }
-  const result = await api.write(useGlobalBrowserBookmarks.getState().bookmarks)
+  const result = await api.write(bookmarks)
   if (!result.ok) {
     console.warn('[global-browser-bookmarks] Save refused:', result.reason)
-    if (result.reason === 'read-only') {
-      useGlobalBrowserBookmarks.setState({ status: 'read-only' })
-    }
+    useGlobalBrowserBookmarks.setState({ status: 'read-only' })
   }
 }
 
@@ -72,23 +72,42 @@ export async function loadGlobalBrowserBookmarks(): Promise<void> {
   useGlobalBrowserBookmarks.setState({ status: 'unavailable' })
 }
 
-/** Applies one edit; a refused edit returns its input unchanged and saves nothing. */
+/**
+ * Applies one edit and saves it. Returns false when nothing changed: the edit refused, the
+ * result breaks a limit main would reject, or the saved file can't be written.
+ */
 export function updateGlobalBrowserBookmarks(
   edit: (bookmarks: GlobalBrowserBookmarks) => GlobalBrowserBookmarks
-): void {
+): boolean {
   const { status, bookmarks } = useGlobalBrowserBookmarks.getState()
   if (status !== 'ready') {
-    return
+    return false
   }
   const next = edit(bookmarks)
   if (next === bookmarks) {
-    return
+    return false
+  }
+  // Why: main checks every write with the same rules; one rejected document would make every
+  // later save fail too, so a change that main would refuse never enters the working copy.
+  if (parseGlobalBrowserBookmarks(next).kind !== 'ok') {
+    console.warn('[global-browser-bookmarks] Refused a change outside the saved-file limits')
+    return false
   }
   useGlobalBrowserBookmarks.setState({ bookmarks: next })
-  if (saveTimer) {
-    clearTimeout(saveTimer)
+  saving = saving.then(() => save(next))
+  return true
+}
+
+/** Picks the space; saved with the bookmarks when they can be written, kept for this session otherwise. */
+export function setGlobalBrowserActiveSpace(profileId: string | null): void {
+  const { bookmarks } = useGlobalBrowserBookmarks.getState()
+  if (bookmarks.activeSpaceProfileId === profileId) {
+    return
   }
-  saveTimer = setTimeout(() => void save(), SAVE_DELAY_MS)
+  const next = { ...bookmarks, activeSpaceProfileId: profileId }
+  if (!updateGlobalBrowserBookmarks(() => next)) {
+    useGlobalBrowserBookmarks.setState({ bookmarks: next })
+  }
 }
 
 export function newBookmarkId(): string {

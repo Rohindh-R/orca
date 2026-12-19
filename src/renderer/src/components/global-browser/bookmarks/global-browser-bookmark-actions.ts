@@ -25,8 +25,8 @@ export function addSiteToFavorites(site: SavableSite): string | null {
   if (!link) {
     return null
   }
-  updateGlobalBrowserBookmarks((doc) => addFavorite(doc, link))
-  return link.id
+  const added = updateGlobalBrowserBookmarks((doc) => addFavorite(doc, link))
+  return added ? link.id : null
 }
 
 export function removeSiteFromFavorites(id: string): void {
@@ -43,21 +43,21 @@ export function pinSite(
   if (!link) {
     return null
   }
-  updateGlobalBrowserBookmarks((doc) =>
+  const added = updateGlobalBrowserBookmarks((doc) =>
     addPinnedNode(doc, space, link, target.parentId, target.index)
   )
-  return link.id
+  return added ? link.id : null
 }
 
-/** Returns the new folder's id so the caller can start renaming it. */
+/** Returns the new folder's id so the caller can start renaming it; null when refused. */
 export function createPinnedFolder(
   space: string,
   title: string,
   parentId: string | null = null
-): string {
+): string | null {
   const folder = makeBookmarkFolder(newBookmarkId(), title)
-  updateGlobalBrowserBookmarks((doc) => addPinnedNode(doc, space, folder, parentId))
-  return folder.id
+  const added = updateGlobalBrowserBookmarks((doc) => addPinnedNode(doc, space, folder, parentId))
+  return added ? folder.id : null
 }
 
 export function unpinNode(space: string, id: string): void {
@@ -89,9 +89,9 @@ export function pinSiteBefore(space: string, site: SavableSite, beforeId: string
   if (!link) {
     return null
   }
-  updateGlobalBrowserBookmarks((doc) => {
+  const added = updateGlobalBrowserBookmarks((doc) => {
     const target = locateBookmarkNode(doc.pinnedBySpace[space] ?? [], beforeId)
     return target ? addPinnedNode(doc, space, link, target.parentId, target.index) : doc
   })
-  return link.id
+  return added ? link.id : null
 }

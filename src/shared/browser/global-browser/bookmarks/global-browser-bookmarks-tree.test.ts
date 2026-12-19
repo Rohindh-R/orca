@@ -92,6 +92,14 @@ describe('bookmark document parsing', () => {
     expect(parseGlobalBrowserBookmarks(tampered)).toEqual({ kind: 'invalid' })
   })
 
+  it('drops an icon too large to save instead of refusing the bookmark', () => {
+    const huge = `data:image/svg+xml,${'x'.repeat(BOOKMARK_LIMITS.url + 1)}`
+    const saved = makeBookmarkLink('b', 'Big', 'https://example.com/', huge)
+    expect(saved?.faviconUrl).toBeNull()
+    const doc = addPinnedNode(emptyGlobalBrowserBookmarks(), SPACE, saved ?? link('b'))
+    expect(parseGlobalBrowserBookmarks(JSON.parse(JSON.stringify(doc))).kind).toBe('ok')
+  })
+
   it('reports a file from a newer Orca instead of reading it as empty', () => {
     expect(parseGlobalBrowserBookmarks({ version: 2, anything: true })).toEqual({
       kind: 'newer',
