@@ -184,6 +184,21 @@ export function createUiViewActions(set: UISliceSet, get: UISliceGet): Partial<U
       set((state) => ({
         activeView: state.previousViewBeforePlugins
       })),
+    openGlobalBrowser: () => {
+      if (!isMainWindow()) {
+        routeAppViewToMainWindow({ view: 'browser' })
+        return
+      }
+      set((state) => ({
+        activeView: 'browser',
+        previousViewBeforeBrowser:
+          state.activeView === 'browser' ? state.previousViewBeforeBrowser : state.activeView
+      }))
+    },
+    closeGlobalBrowser: () =>
+      set((state) => ({
+        activeView: state.previousViewBeforeBrowser
+      })),
     setNewWorkspaceDraft: (draft) => set({ newWorkspaceDraft: draft }),
     clearNewWorkspaceDraft: () => set({ newWorkspaceDraft: null })
   }

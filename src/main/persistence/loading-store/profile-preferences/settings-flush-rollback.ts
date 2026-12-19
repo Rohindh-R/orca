@@ -14,6 +14,7 @@ const trackedSwitches = [
   'showPluginsButton',
   'showSkillsButton',
   'showArtifactsButton',
+  'showBrowserButton',
   'deleteOrcaChatsWithWorkspace',
   'deleteAgentTranscriptsWithWorkspace'
 ] as const satisfies readonly (keyof GlobalSettings)[]

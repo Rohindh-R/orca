@@ -414,6 +414,20 @@
       "webDescription": "Retry the web client or reconnect to the paired runtime."
     }
   },
+  "globalBrowser": {
+    "empty": {
+      "title": "No open tabs"
+    },
+    "tabs": {
+      "new": "New Tab",
+      "untitled": "New Tab",
+      "close": "Close tab",
+      "label": "Tabs"
+    },
+    "sidebar": {
+      "label": "Browser sidebar"
+    }
+  },
   "browser": {
     "googleCookieClear": {
       "signInKeyword": "sign-in",
@@ -35467,7 +35481,8 @@
       "openSettings": "Open Settings",
       "declinedTitle": "App rail stays off",
       "declinedDescription": "You can turn on App rail anytime in Settings › Experimental."
-    }
+    },
+    "browser": "Browser"
   },
   "chats": {
     "delete": {

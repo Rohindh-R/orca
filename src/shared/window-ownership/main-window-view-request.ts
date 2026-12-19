@@ -9,6 +9,7 @@ export const MAIN_WINDOW_APP_VIEWS = [
   'artifacts',
   'mobile',
   'plugins',
+  'browser',
   'activity',
   'app-update'
 ] as const

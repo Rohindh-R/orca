@@ -26,6 +26,7 @@ import type { PluginAppearanceSettings } from '../plugins/appearance/plugin-appe
 import type { PluginFileTypeSuggestionSettings } from '../plugins/contributions/plugin-file-type'
 import type { PluginUpdatePolicySettings } from '../plugins/catalog/plugin-update-policy'
 import type { PluginSystemSettings } from '../plugins/plugin-system-settings'
+import type { GlobalBrowserSettings } from '../browser/global-browser/global-browser-settings'
 import type { TerminalBoldBrightSettings } from '../terminal/appearance/terminal-bold-bright-settings'
 import type { TerminalScrollSettings } from '../terminal/appearance/terminal-scroll-settings'
 import type { TerminalDividerSettings } from '../terminal/appearance/terminal-divider-settings'
@@ -105,6 +106,7 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
   PluginFileTypeSuggestionSettings &
   PluginUpdatePolicySettings &
   PluginSystemSettings &
+  GlobalBrowserSettings &
   TerminalScrollSettings &
   TerminalBoldBrightSettings &
   TerminalColorOverrideGlobalSettings &
